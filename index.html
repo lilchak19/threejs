@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Model Showcase</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 0 20px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #4cc9f0, #4361ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a5b4fc;
+            margin-bottom: 30px;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .model-container {
+            flex: 1;
+            min-width: 300px;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        #modelCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #4cc9f0;
+        }
+        
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #4361ee;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            background: #3a56d4;
+            transform: translateY(-2px);
+        }
+        
+        button.active {
+            background: #4cc9f0;
+        }
+        
+        .slider-container {
+            margin: 15px 0;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #a5b4fc;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4cc9f0;
+            cursor: pointer;
+        }
+        
+        .model-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        .model-info p {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            margin-top: 40px;
+            color: #a5b4fc;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .model-container, .controls {
+                min-width: 100%;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Interactive 3D Model Showcase</h1>
+            <p class="subtitle">Explore and interact with our custom 3D creation</p>
+        </header>
+        
+        <div class="content">
+            <div class="model-container">
+                <canvas id="modelCanvas"></canvas>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <h2>Model Selection</h2>
+                    <div class="button-group">
+                        <button id="model1" class="active">Geometric Structure</button>
+                        <button id="model2">Crystal Formation</button>
+                        <button id="model3">Abstract Sculpture</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h2>Appearance</h2>
+                    <div class="slider-container">
+                        <label for="metalness">Metalness</label>
+                        <input type="range" id="metalness" min="0" max="1" step="0.01" value="0.5">
+                    </div>
+                    <div class="slider-container">
+                        <label for="roughness">Roughness</label>
+                        <input type="range" id="roughness" min="0" max="1" step="0.01" value="0.5">
+                    </div>
+                    <div class="button-group">
+                        <button id="wireframe">Toggle Wireframe</button>
+                        <button id="resetView">Reset View</button>
+                    </div>
+                </div>
+                
+                <div class="model-info">
+                    <h2>About This Model</h2>
+                    <p>This interactive 3D model showcases a custom geometric structure created with Three.js. The model features dynamic lighting, material controls, and smooth animations.</p>
+                    <p>Use your mouse to rotate, zoom, and pan around the model. Try different material properties to see how they affect the appearance.</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Created with Three.js | Interactive 3D Experience</p>
+        </footer>
+    </div>
+
+    <script>
+        // Three.js variables
+        let scene, camera, renderer, controls;
+        let model, currentModel = 'model1';
+        
+        // Initialize Three.js scene
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, 
+                document.getElementById('modelCanvas').clientWidth / 
+                document.getElementById('modelCanvas').clientHeight, 
+                0.1, 1000);
+            camera.position.z = 5;
+            
+            // Create renderer
+            const canvas = document.getElementById('modelCanvas');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            
+            // Add orbit controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 7);
+            scene.add(directionalLight);
+            
+            const pointLight = new THREE.PointLight(0x4cc9f0, 0.5);
+            pointLight.position.set(-5, -5, 5);
+            scene.add(pointLight);
+            
+            // Create initial model
+            createModel1();
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Start animation loop
+            animate();
+        }
+        
+        // Create first model (geometric structure)
+        function createModel1() {
+            if (model) scene.remove(model);
+            
+            const geometry = new THREE.Group();
+            
+            // Create a complex geometric structure
+            for (let i = 0; i < 12; i++) {
+                const radius = 1.5;
+                const angle = (i / 12) * Math.PI * 2;
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+                
+                const boxGeometry = new THREE.BoxGeometry(0.5, 1.5, 0.5);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: 0x4361ee,
+                    metalness: parseFloat(document.getElementById('metalness').value),
+                    roughness: parseFloat(document.getElementById('roughness').value)
+                });
+                
+                const box = new THREE.Mesh(boxGeometry, material);
+                box.position.set(x, 0, z);
+                box.rotation.y = angle;
+                
+                geometry.add(box);
+                
+                // Add connecting cylinders
+                if (i > 0) {
+                    const prevBox = geometry.children[i-1];
+                    const distance = box.position.distanceTo(prevBox.position);
+                    
+                    const cylinderGeometry = new THREE.CylinderGeometry(0.1, 0.1, distance, 8);
+                    const cylinderMaterial = new THREE.MeshStandardMaterial({ 
+                        color: 0x4cc9f0,
+                        metalness: parseFloat(document.getElementById('metalness').value),
+                        roughness: parseFloat(document.getElementById('roughness').value)
+                    });
+                    
+                    const cylinder = new THREE.Mesh(cylinderGeometry, cylinderMaterial);
+                    
+                    // Position cylinder between boxes
+                    cylinder.position.set(
+                        (box.position.x + prevBox.position.x) / 2,
+                        0,
+                        (box.position.z + prevBox.position.z) / 2
+                    );
+                    
+                    // Rotate cylinder to connect boxes
+                    cylinder.lookAt(prevBox.position);
+                    cylinder.rotateX(Math.PI / 2);
+                    
+                    geometry.add(cylinder);
+                }
+            }
+            
+            // Connect last to first
+            const firstBox = geometry.children[0];
+            const lastBox = geometry.children[geometry.children.length - 1];
+            const distance = firstBox.position.distanceTo(lastBox.position);
+            
+            const cylinderGeometry = new THREE.CylinderGeometry(0.1, 0.1, distance, 8);
+            const cylinderMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x4cc9f0,
+                metalness: parseFloat(document.getElementById('metalness').value),
+                roughness: parseFloat(document.getElementById('roughness').value)
+            });
+            
+            const cylinder = new THREE.Mesh(cylinderGeometry, cylinderMaterial);
+            
+            cylinder.position.set(
+                (firstBox.position.x + lastBox.position.x) / 2,
+                0,
+                (firstBox.position.z + lastBox.position.z) / 2
+            );
+            
+            cylinder.lookAt(lastBox.position);
+            cylinder.rotateX(Math.PI / 2);
+            
+            geometry.add(cylinder);
+            
+            // Add central sphere
+            const sphereGeometry = new THREE.SphereGeometry(0.8, 32, 32);
+            const sphereMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x7209b7,
+                metalness: parseFloat(document.getElementById('metalness').value),
+                roughness: parseFloat(document.getElementById('roughness').value)
+            });
+            
+            const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+            geometry.add(sphere);
+            
+            model = geometry;
+            scene.add(model);
+        }
+        
+        // Create second model (crystal formation)
+        function createModel2() {
+            if (model) scene.remove(model);
+            
+            const geometry = new THREE.Group();
+            
+            // Create crystal-like structure
+            for (let i = 0; i < 50; i++) {
+                const size = Math.random() * 0.3 + 0.1;
+                const tetraGeometry = new THREE.ConeGeometry(size, size * 2, 4);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: new THREE.Color().setHSL(Math.random() * 0.3 + 0.5, 0.7, 0.6),
+                    metalness: parseFloat(document.getElementById('metalness').value),
+                    roughness: parseFloat(document.getElementById('roughness').value),
+                    transparent: true,
+                    opacity: 0.8
+                });
+                
+                const tetra = new THREE.Mesh(tetraGeometry, material);
+                
+                // Random position in a sphere
+                const radius = Math.random() * 2 + 1;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                
+                tetra.position.x = radius * Math.sin(phi) * Math.cos(theta);
+                tetra.position.y = radius * Math.sin(phi) * Math.sin(theta);
+                tetra.position.z = radius * Math.cos(phi);
+                
+                // Random rotation
+                tetra.rotation.x = Math.random() * Math.PI;
+                tetra.rotation.y = Math.random() * Math.PI;
+                tetra.rotation.z = Math.random() * Math.PI;
+                
+                geometry.add(tetra);
+            }
+            
+            model = geometry;
+            scene.add(model);
+        }
+        
+        // Create third model (abstract sculpture)
+        function createModel3() {
+            if (model) scene.remove(model);
+            
+            const geometry = new THREE.Group();
+            
+            // Create abstract curved shapes
+            for (let i = 0; i < 8; i++) {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0),
+                    new THREE.Vector3(
+                        Math.sin(i) * 2, 
+                        Math.cos(i * 2) * 1.5, 
+                        Math.sin(i * 3) * 1.5
+                    ),
+                    new THREE.Vector3(
+                        Math.cos(i) * 3, 
+                        Math.sin(i) * 2, 
+                        Math.cos(i * 2) * 2
+                    )
+                ]);
+                
+                const tubeGeometry = new THREE.TubeGeometry(curve, 64, 0.1, 8, false);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: new THREE.Color().setHSL(i / 8, 0.8, 0.6),
+                    metalness: parseFloat(document.getElementById('metalness').value),
+                    roughness: parseFloat(document.getElementById('roughness').value)
+                });
+                
+                const tube = new THREE.Mesh(tubeGeometry, material);
+                geometry.add(tube);
+            }
+            
+            // Add central torus
+            const torusGeometry = new THREE.TorusGeometry(1.2, 0.3, 16, 100);
+            const torusMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xf72585,
+                metalness: parseFloat(document.getElementById('metalness').value),
+                roughness: parseFloat(document.getElementById('roughness').value)
+            });
+            
+            const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+            geometry.add(torus);
+            
+            model = geometry;
+            scene.add(model);
+        }
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Rotate model slowly
+            if (model) {
+                model.rotation.y += 0.005;
+                model.rotation.x += 0.001;
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            const canvas = document.getElementById('modelCanvas');
+            camera.aspect = canvas.clientWidth / canvas.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        }
+        
+        // Set up event listeners
+        document.getElementById('model1').addEventListener('click', function() {
+            document.querySelectorAll('.button-group button').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            createModel1();
+            currentModel = 'model1';
+        });
+        
+        document.getElementById('model2').addEventListener('click', function() {
+            document.querySelectorAll('.button-group button').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            createModel2();
+            currentModel = 'model2';
+        });
+        
+        document.getElementById('model3').addEventListener('click', function() {
+            document.querySelectorAll('.button-group button').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            createModel3();
+            currentModel = 'model3';
+        });
+        
+        document.getElementById('metalness').addEventListener('input', function() {
+            updateMaterial();
+        });
+        
+        document.getElementById('roughness').addEventListener('input', function() {
+            updateMaterial();
+        });
+        
+        document.getElementById('wireframe').addEventListener('click', function() {
+            if (model) {
+                model.traverse(child => {
+                    if (child.isMesh) {
+                        child.material.wireframe = !child.material.wireframe;
+                    }
+                });
+            }
+        });
+        
+        document.getElementById('resetView').addEventListener('click', function() {
+            controls.reset();
+        });
+        
+        // Update material properties
+        function updateMaterial() {
+            const metalness = parseFloat(document.getElementById('metalness').value);
+            const roughness = parseFloat(document.getElementById('roughness').value);
+            
+            if (model) {
+                model.traverse(child => {
+                    if (child.isMesh) {
+                        child.material.metalness = metalness;
+                        child.material.roughness = roughness;
+                    }
+                });
+            }
+        }
+        
+        // Initialize the scene when the page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
